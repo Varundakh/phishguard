@@ -7,6 +7,7 @@ const ITEMS_PER_PAGE = 10;
 let currentPage = 1;
 let allScans = [];
 let filteredScans = [];
+let editingScanId = null;
 
 // DOM Elements
 const searchInput = document.getElementById('searchInput');
@@ -19,6 +20,13 @@ const paginationSection = document.getElementById('paginationSection');
 const prevBtn = document.getElementById('prevBtn');
 const nextBtn = document.getElementById('nextBtn');
 const pageInfo = document.getElementById('pageInfo');
+const scanEntryForm = document.getElementById('scanEntryForm');
+const entryUrl = document.getElementById('entryUrl');
+const entryNotes = document.getElementById('entryNotes');
+const entryHeading = document.getElementById('entryHeading');
+const saveEntryBtn = document.getElementById('saveEntryBtn');
+const cancelEditBtn = document.getElementById('cancelEditBtn');
+const entryStatus = document.getElementById('entryStatus');
 
 // Initialize on page load
 document.addEventListener('DOMContentLoaded', () => {
@@ -30,6 +38,9 @@ document.addEventListener('DOMContentLoaded', () => {
     clearHistoryBtn.addEventListener('click', deleteAllScans);
     prevBtn.addEventListener('click', () => goToPage(currentPage - 1));
     nextBtn.addEventListener('click', () => goToPage(currentPage + 1));
+    scanEntryForm.addEventListener('submit', saveScan);
+    cancelEditBtn.addEventListener('click', resetEntryForm);
+    scansTableBody.addEventListener('click', handleScanAction);
 });
 
 // Load scans from API
@@ -37,7 +48,7 @@ async function loadScans() {
     try {
         showLoading();
         
-        const response = await fetch(`${API_BASE}/scans?limit=1000`);
+        const response = await fetch(`${API_BASE}/scans?limit=100`);
         
         if (!response.ok) {
             throw new Error('Failed to load scans');
@@ -45,6 +56,14 @@ async function loadScans() {
         
         const data = await response.json();
         allScans = data.scans || [];
+        for (let skip = allScans.length; skip < data.total; skip += 100) {
+            const pageResponse = await fetch(`${API_BASE}/scans?skip=${skip}&limit=100`);
+            if (!pageResponse.ok) {
+                throw new Error('Failed to load all scan records');
+            }
+            const page = await pageResponse.json();
+            allScans.push(...(page.scans || []));
+        }
         filteredScans = [...allScans];
         
         currentPage = 1;
@@ -63,8 +82,9 @@ function filterScans() {
     
     filteredScans = allScans.filter(scan => {
         const matchesSearch = scan.url.toLowerCase().includes(searchTerm);
+        const matchesNotes = (scan.analyst_notes || '').toLowerCase().includes(searchTerm);
         const matchesRisk = !riskLevel || scan.risk_level === riskLevel;
-        return matchesSearch && matchesRisk;
+        return (matchesSearch || matchesNotes) && matchesRisk;
     });
     
     currentPage = 1;
@@ -101,10 +121,12 @@ function displayScans() {
             <td>${escapeHtml(scan.url)}</td>
             <td><span class="risk-cell ${riskClass}">${scan.risk_level}</span></td>
             <td>${Math.round(scan.risk_score)}</td>
+            <td>${escapeHtml(scan.analyst_notes || '—')}</td>
             <td>${date}</td>
             <td>
-                <button class="btn btn-secondary" onclick="viewScan('${scan.scan_id}')">View</button>
-                <button class="btn btn-danger" onclick="deleteScan('${scan.scan_id}')">Delete</button>
+                <button class="btn btn-secondary" data-action="view" data-scan-id="${escapeHtml(scan.scan_id)}">View</button>
+                <button class="btn btn-secondary" data-action="edit" data-scan-id="${escapeHtml(scan.scan_id)}">Edit</button>
+                <button class="btn btn-danger" data-action="delete" data-scan-id="${escapeHtml(scan.scan_id)}">Delete</button>
             </td>
         `;
         scansTableBody.appendChild(row);
@@ -138,6 +160,76 @@ function goToPage(page) {
     }
 }
 
+async function saveScan(event) {
+    event.preventDefault();
+    entryStatus.textContent = '';
+    saveEntryBtn.disabled = true;
+
+    const payload = {
+        url: entryUrl.value.trim(),
+        analyst_notes: entryNotes.value.trim()
+    };
+    const wasEditing = Boolean(editingScanId);
+
+    try {
+        const endpoint = editingScanId
+            ? `${API_BASE}/scans/${encodeURIComponent(editingScanId)}`
+            : `${API_BASE}/scans`;
+        const response = await fetch(endpoint, {
+            method: editingScanId ? 'PUT' : 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        if (!response.ok) {
+            const error = await response.json();
+            throw new Error(error.detail || 'Failed to save scan record');
+        }
+
+        resetEntryForm();
+        entryStatus.textContent = wasEditing ? 'Record updated.' : 'Record added.';
+        await loadScans();
+    } catch (error) {
+        console.error('Error saving scan record:', error);
+        entryStatus.textContent = error.message || 'Failed to save scan record.';
+    } finally {
+        saveEntryBtn.disabled = false;
+    }
+}
+
+function editScan(scanId) {
+    const scan = allScans.find(item => item.scan_id === scanId);
+    if (!scan) return;
+
+    editingScanId = scanId;
+    entryUrl.value = scan.url;
+    entryNotes.value = scan.analyst_notes || '';
+    entryHeading.textContent = 'Edit scan record';
+    saveEntryBtn.textContent = 'Save Changes';
+    cancelEditBtn.style.display = 'inline-flex';
+    entryStatus.textContent = 'Changing the URL reruns the automated risk analysis.';
+    scanEntryForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
+}
+
+function resetEntryForm() {
+    editingScanId = null;
+    scanEntryForm.reset();
+    entryHeading.textContent = 'Add a scan record';
+    saveEntryBtn.textContent = 'Add Record';
+    cancelEditBtn.style.display = 'none';
+    entryStatus.textContent = '';
+}
+
+function handleScanAction(event) {
+    const button = event.target.closest('button[data-action]');
+    if (!button) return;
+
+    const scanId = button.dataset.scanId;
+    if (button.dataset.action === 'view') viewScan(scanId);
+    if (button.dataset.action === 'edit') editScan(scanId);
+    if (button.dataset.action === 'delete') deleteScan(scanId);
+}
+
 // View scan details
 async function viewScan(scanId) {
     try {
@@ -151,7 +243,7 @@ async function viewScan(scanId) {
         const scan = await response.json();
         
         // Display scan details (in a real app, you'd open a modal)
-        alert(`URL: ${scan.url}\nRisk Level: ${scan.risk_level}\nScore: ${Math.round(scan.risk_score)}`);
+        alert(`URL: ${scan.url}\nRisk Level: ${scan.risk_level}\nScore: ${Math.round(scan.risk_score)}\nReasoning: ${scan.analyst_notes || 'Not provided'}`);
         
     } catch (error) {
         console.error('Error viewing scan:', error);
@@ -233,5 +325,7 @@ function hideEmpty() {
 function escapeHtml(text) {
     const div = document.createElement('div');
     div.textContent = text;
-    return div.innerHTML;
+    return div.innerHTML
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }

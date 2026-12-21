@@ -157,6 +157,10 @@ body {
     transition: border-color var(--transition-speed) ease;
 }
 
+textarea.input {
+    resize: vertical;
+}
+
 .input:focus {
     outline: none;
     border-color: var(--color-primary);
