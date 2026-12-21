@@ -194,28 +194,6 @@ GET /api/scans/{scan_id}
 DELETE /api/scans/{scan_id}
 ```
 
-#### Add and edit a scan record
-Manual entries use the same URL analysis and scoring rules as a regular scan. Analyst reasoning is stored separately so it can be updated without overriding the automated assessment. Editing a URL runs the analyzer again while retaining the record ID.
-```http
-POST /api/scans
-Content-Type: application/json
-
-{
-    "url": "https://example.com/login",
-    "analyst_notes": "Reported by the security team for review."
-}
-```
-
-```http
-PUT /api/scans/{scan_id}
-Content-Type: application/json
-
-{
-    "url": "https://example.com/login",
-    "analyst_notes": "Reviewed and confirmed for follow-up."
-}
-```
-
 #### Get Statistics
 ```http
 GET /api/statistics

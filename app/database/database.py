@@ -1,7 +1,7 @@
 # PhishGuard - Database Configuration
 # SQLAlchemy ORM setup and database initialization
 
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import create_engine
 from sqlalchemy.orm import declarative_base, sessionmaker
 from app.core.config import get_settings
 
@@ -33,7 +33,3 @@ def get_db():
 def init_db():
     """Initialize database tables"""
     Base.metadata.create_all(bind=engine)
-    scan_columns = {column["name"] for column in inspect(engine).get_columns("scans")}
-    if "analyst_notes" not in scan_columns:
-        with engine.begin() as connection:
-            connection.execute(text("ALTER TABLE scans ADD COLUMN analyst_notes TEXT"))

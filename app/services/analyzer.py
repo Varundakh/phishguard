@@ -19,11 +19,7 @@ class URLAnalyzerService:
     """Main service for URL analysis"""
     
     @staticmethod
-    def analyze_url(
-        url: str,
-        db: Optional[Session] = None,
-        analyst_notes: Optional[str] = None
-    ) -> AnalyzeResponse:
+    def analyze_url(url: str, db: Optional[Session] = None) -> AnalyzeResponse:
         """
         Analyze URL for phishing risk
         
@@ -100,8 +96,7 @@ class URLAnalyzerService:
             if db:
                 URLAnalyzerService._save_scan(
                     db, scan_id, normalized_url, score, risk_level,
-                    indicators, breakdown, recommendations, features,
-                    analyst_notes
+                    indicators, breakdown, recommendations, features
                 )
             
             logger.info(f"URL analyzed: {scan_id} - Risk: {risk_level}")
@@ -125,8 +120,7 @@ class URLAnalyzerService:
         indicators: list,
         breakdown: list,
         recommendations: str,
-        features: dict,
-        analyst_notes: Optional[str] = None
+        features: dict
     ) -> Scan:
         """Save scan to database"""
         try:
@@ -138,7 +132,6 @@ class URLAnalyzerService:
                 detected_features=json.dumps(indicators),
                 scoring_breakdown=json.dumps(breakdown),
                 recommendations=recommendations,
-                analyst_notes=analyst_notes,
                 domain=features.get("domain", ""),
                 domain_length=features.get("domain_length", 0),
                 url_length=features.get("url_length", 0),

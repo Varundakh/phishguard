@@ -26,7 +26,6 @@ class Scan(Base):
     detected_features = Column(Text, nullable=True)  # JSON string
     scoring_breakdown = Column(Text, nullable=True)  # JSON string
     recommendations = Column(Text, nullable=True)
-    analyst_notes = Column(Text, nullable=True)
     
     # Technical details
     domain = Column(String(255), nullable=True)

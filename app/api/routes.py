@@ -9,9 +9,6 @@ from app.database.database import get_db
 from app.schemas.schemas import (
     AnalyzeRequest,
     AnalyzeResponse,
-    ManualScanCreate,
-    ScanUpdate,
-    ScanRecord,
     ScansList,
     Statistics,
     HealthResponse,
@@ -27,30 +24,6 @@ from app.core.logging_config import logger
 router = APIRouter(prefix="/api", tags=["phishguard"])
 
 settings = get_settings()
-
-
-@router.post("/scans", response_model=ScanRecord, status_code=201)
-async def create_scan(
-    request: ManualScanCreate,
-    db: Session = Depends(get_db)
-):
-    """Create a scan record with an analyst rationale."""
-    try:
-        return DatabaseService.create_manual_scan(
-            db, request.url, request.analyst_notes
-        )
-    except ValueError as e:
-        logger.warning(f"Invalid URL for manual scan: {e}")
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid URL format. Please provide a valid URL starting with http:// or https://"
-        )
-    except Exception as e:
-        logger.error(f"Error creating scan record: {e}")
-        raise HTTPException(
-            status_code=500,
-            detail="An error occurred while creating the scan record"
-        )
 
 
 @router.post("/analyze", response_model=AnalyzeResponse, status_code=200)
@@ -186,7 +159,7 @@ async def search_scans(
         )
 
 
-@router.get("/scans/{scan_id}", response_model=ScanRecord, status_code=200)
+@router.get("/scans/{scan_id}", response_model=AnalyzeResponse, status_code=200)
 async def get_scan(
     scan_id: str,
     db: Session = Depends(get_db)
@@ -199,7 +172,7 @@ async def get_scan(
     **Path Parameters:**
     - `scan_id` (str): Unique scan identifier (UUID)
     
-    **Response:** Scan record including its analyst reasoning
+    **Response:** Complete scan analysis result
     
     **Status Codes:**
     - `200`: Scan found
@@ -225,36 +198,6 @@ async def get_scan(
         raise HTTPException(
             status_code=500,
             detail="An error occurred while retrieving the scan"
-        )
-
-
-@router.put("/scans/{scan_id}", response_model=ScanRecord, status_code=200)
-async def update_scan(
-    scan_id: str,
-    request: ScanUpdate,
-    db: Session = Depends(get_db)
-):
-    """Edit a scan record; URL changes are reanalyzed using the current risk engine."""
-    try:
-        scan = DatabaseService.update_scan(
-            db, scan_id, request.url, request.analyst_notes
-        )
-        if not scan:
-            raise HTTPException(status_code=404, detail="Scan not found")
-        return scan
-    except ValueError as e:
-        logger.warning(f"Invalid URL for scan update: {e}")
-        raise HTTPException(
-            status_code=400,
-            detail="Invalid URL format. Please provide a valid URL starting with http:// or https://"
-        )
-    except HTTPException:
-        raise
-    except Exception as e:
-        logger.error(f"Error updating scan record: {e}")
-        raise HTTPException(
-            status_code=500,
-            detail="An error occurred while updating the scan record"
         )
 
 

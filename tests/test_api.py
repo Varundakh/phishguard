@@ -230,57 +230,6 @@ class TestAPIEndpoints:
         assert get_response.status_code == 200
         data = get_response.json()
         assert data["scan_id"] == scan_id
-
-    def test_create_and_edit_scan_record(self):
-        create_response = client.post(
-            "/api/scans",
-            json={
-                "url": "https://manual.example.com/login",
-                "analyst_notes": "Reported by the security team for review."
-            }
-        )
-        assert create_response.status_code == 201
-        created = create_response.json()
-        assert created["analyst_notes"] == "Reported by the security team for review."
-        original_score = created["risk_score"]
-
-        update_response = client.put(
-            f"/api/scans/{created['scan_id']}",
-            json={
-                "url": "http://192.0.2.1/login",
-                "analyst_notes": "Updated after confirming the URL uses an IP address."
-            }
-        )
-        assert update_response.status_code == 200
-        updated = update_response.json()
-        assert updated["scan_id"] == created["scan_id"]
-        assert updated["url"] == "http://192.0.2.1/login"
-        assert updated["risk_score"] != original_score
-        assert updated["analyst_notes"] == "Updated after confirming the URL uses an IP address."
-
-        get_response = client.get(f"/api/scans/{created['scan_id']}")
-        assert get_response.status_code == 200
-        assert get_response.json()["analyst_notes"] == updated["analyst_notes"]
-
-    def test_manual_scan_rejects_invalid_url_and_blank_reasoning(self):
-        invalid_url = client.post(
-            "/api/scans",
-            json={"url": "not a valid url", "analyst_notes": "Needs review"}
-        )
-        assert invalid_url.status_code == 400
-
-        blank_notes = client.post(
-            "/api/scans",
-            json={"url": "https://manual.example.com", "analyst_notes": "   "}
-        )
-        assert blank_notes.status_code == 422
-
-    def test_edit_missing_scan(self):
-        response = client.put(
-            "/api/scans/not-a-real-scan",
-            json={"url": "https://example.com", "analyst_notes": "Review requested"}
-        )
-        assert response.status_code == 404
     
     def test_delete_scan(self):
         """Test deleting a scan"""

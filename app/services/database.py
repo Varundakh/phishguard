@@ -4,60 +4,14 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 from typing import List, Optional
-import json
 
 from app.models.models import Scan
 from app.schemas.schemas import ScanRecord, ScansList
-from app.services.analyzer import URLAnalyzerService
 from app.core.logging_config import logger
 
 
 class DatabaseService:
     """Handle database operations"""
-
-    @staticmethod
-    def create_manual_scan(db: Session, url: str, analyst_notes: str) -> ScanRecord:
-        """Analyze a manually entered URL and save its analyst rationale."""
-        analysis = URLAnalyzerService.analyze_url(
-            url, db=db, analyst_notes=analyst_notes.strip()
-        )
-        scan = db.query(Scan).filter(Scan.scan_id == analysis.scan_id).one()
-        return ScanRecord.from_orm(scan)
-
-    @staticmethod
-    def update_scan(
-        db: Session,
-        scan_id: str,
-        url: str,
-        analyst_notes: str
-    ) -> Optional[ScanRecord]:
-        """Reanalyze an edited URL while preserving the record identity."""
-        scan = db.query(Scan).filter(Scan.scan_id == scan_id).first()
-        if not scan:
-            return None
-
-        analysis = URLAnalyzerService.analyze_url(url)
-        details = analysis.technical_details or {}
-        scan.url = analysis.url
-        scan.risk_score = analysis.risk_score
-        scan.risk_level = analysis.risk_level
-        scan.detected_features = json.dumps(analysis.indicators)
-        scan.scoring_breakdown = json.dumps(
-            [item.model_dump() for item in analysis.scoring_breakdown or []]
-        )
-        scan.recommendations = analysis.recommendations
-        scan.domain = details.get("domain")
-        scan.domain_length = details.get("domain_length")
-        scan.url_length = details.get("url_length")
-        scan.analyst_notes = analyst_notes.strip()
-
-        try:
-            db.commit()
-            db.refresh(scan)
-            return ScanRecord.from_orm(scan)
-        except Exception:
-            db.rollback()
-            raise
     
     @staticmethod
     def get_scan_by_id(db: Session, scan_id: str) -> Optional[ScanRecord]:

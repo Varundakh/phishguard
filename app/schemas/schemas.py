@@ -1,7 +1,7 @@
 # PhishGuard - Pydantic Schemas
 # Request/response validation schemas
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, HttpUrl, Field
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 
@@ -21,34 +21,6 @@ class AnalyzeRequest(BaseModel):
                 "url": "https://example.com/login"
             }
         }
-
-
-class ManualScanCreate(BaseModel):
-    """Request schema for manually entering a URL and analyst rationale"""
-    url: str = Field(..., min_length=10, max_length=2048)
-    analyst_notes: str = Field(..., min_length=1, max_length=2000)
-
-    @field_validator("analyst_notes")
-    @classmethod
-    def rationale_must_not_be_blank(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("Analyst rationale must not be blank")
-        return value
-
-
-class ScanUpdate(BaseModel):
-    """Request schema for editing a scan record"""
-    url: str = Field(..., min_length=10, max_length=2048)
-    analyst_notes: str = Field(..., min_length=1, max_length=2000)
-
-    @field_validator("analyst_notes")
-    @classmethod
-    def rationale_must_not_be_blank(cls, value: str) -> str:
-        value = value.strip()
-        if not value:
-            raise ValueError("Analyst rationale must not be blank")
-        return value
 
 
 class ScoringBreakdown(BaseModel):
@@ -95,9 +67,7 @@ class ScanRecord(BaseModel):
     risk_level: str
     detected_features: Optional[str] = None
     recommendations: Optional[str] = None
-    analyst_notes: Optional[str] = None
     created_at: datetime
-    updated_at: Optional[datetime] = None
     
     class Config:
         from_attributes = True
