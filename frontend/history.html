@@ -46,6 +46,28 @@
                 </div>
             </section>
 
+            <section class="entry-section">
+                <div class="card">
+                    <h2 id="entryHeading">Add a scan record</h2>
+                    <p>PhishGuard calculates the risk score from the URL. Add your reasoning separately to explain the data entry.</p>
+                    <form id="scanEntryForm">
+                        <div class="form-group">
+                            <label for="entryUrl">URL</label>
+                            <input id="entryUrl" class="input" type="url" required maxlength="2048" placeholder="https://example.com/login">
+                        </div>
+                        <div class="form-group">
+                            <label for="entryNotes">Reasoning / analyst notes</label>
+                            <textarea id="entryNotes" class="input" required maxlength="2000" rows="3" placeholder="Explain why this URL is being recorded or what evidence is relevant."></textarea>
+                        </div>
+                        <div class="filter-controls">
+                            <button id="saveEntryBtn" class="btn btn-primary" type="submit">Add Record</button>
+                            <button id="cancelEditBtn" class="btn btn-secondary" type="button" style="display: none;">Cancel Edit</button>
+                            <span id="entryStatus" role="status" aria-live="polite"></span>
+                        </div>
+                    </form>
+                </div>
+            </section>
+
             <!-- Scan History Table -->
             <section class="history-section">
                 <div class="card">
@@ -63,6 +85,7 @@
                                 <th>URL</th>
                                 <th>Risk Level</th>
                                 <th>Score</th>
+                                <th>Reasoning</th>
                                 <th>Date</th>
                                 <th>Actions</th>
                             </tr>
